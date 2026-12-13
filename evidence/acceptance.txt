@@ -1,27 +1,28 @@
 # 验收自检记录（真实 uvicorn 进程 + httpx 真实 HTTP，不 import app 内部）
 
-基址：http://127.0.0.1:50570
+基址：http://127.0.0.1:52758
 
-[PASS] 0. 发布 v1 奖励规则 :: HTTP 201, version=1
+[PASS] 0. 发布奖励规则版本 :: HTTP 201, version=1（运行前当前版本=None）
 [PASS] 验收 1 员工账号开通转介绍人 :: HTTP 403, error.code=STAFF_NOT_ELIGIBLE
+[PASS] 验收 1 补充：员工漏传 agree 仍 403（角色判定先于请求体） :: HTTP 403, error.code=STAFF_NOT_ELIGIBLE
 [PASS] 补充 招商业务员账号同样被拒 :: HTTP 403, error.code=STAFF_NOT_ELIGIBLE
-[PASS] 补充 已认证会员开通成功并记录同意版本 :: HTTP 201, accepted_rule_version=1, accepted_at=2026-12-13T03:13:56.116604+00:00
+[PASS] 补充 已认证会员开通成功并记录同意版本 :: HTTP 201, accepted_rule_version=1, accepted_at=2026-12-13T04:31:55.261119+00:00
 [PASS] 验收 2 首次登记外部转介绍人 :: HTTP 201, report_token=有
 [PASS] 验收 2 原样重放同一手机号 :: HTTP 409, error.code=PHONE_ALREADY_REGISTERED
 [PASS] 验收 2 持新验证码再登记同一手机号 :: HTTP 409, error.code=PHONE_ALREADY_REGISTERED
-[PASS] 验收 2 手机号换写法（+86 137-0000-0077）仍判重 :: HTTP 409, error.code=PHONE_ALREADY_REGISTERED
-[PASS] 验收 3 前置：发布 v2 奖励规则 :: HTTP 201, version=2
+[PASS] 验收 2 手机号换写法（+86 137-9715-4843）仍判重 :: HTTP 409, error.code=PHONE_ALREADY_REGISTERED
+[PASS] 验收 3 前置：发布新版本奖励规则 :: HTTP 201, version=2
 [PASS] 验收 3 补充：GET /me 报出需要重新同意 :: HTTP 200, needs_reaccept=True, accepted=1, current=2
 [PASS] 验收 3 会员未重新同意即报备 :: HTTP 409, error.code=RULE_REACCEPT_REQUIRED
 [PASS] 验收 3 补充：重新同意后 needs_reaccept=false :: HTTP 200, needs_reaccept=False
 [PASS] 验收 3 补充：重新同意后报备放行 :: HTTP 201, rule_version=2
 
-==== 汇总：13 PASS / 0 FAIL ====
+==== 汇总：14 PASS / 0 FAIL ====
 
 ### uvicorn 日志（截尾）
-INFO:     127.0.0.1:60434 - "POST /api/ref/referrers/external HTTP/1.1" 409 Conflict
-INFO:     127.0.0.1:60434 - "POST /api/admin/ref/reward-rules HTTP/1.1" 201 Created
-INFO:     127.0.0.1:60434 - "GET /api/ref/referrers/me HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60434 - "POST /api/ref/referrers/me/reports HTTP/1.1" 409 Conflict
-INFO:     127.0.0.1:60434 - "POST /api/ref/referrers/me/accept-rule HTTP/1.1" 200 OK
-INFO:     127.0.0.1:60434 - "POST /api/ref/referrers/me/reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:52763 - "POST /api/ref/referrers/external HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:52763 - "POST /api/admin/ref/reward-rules HTTP/1.1" 201 Created
+INFO:     127.0.0.1:52763 - "GET /api/ref/referrers/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52763 - "POST /api/ref/referrers/me/reports HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:52763 - "POST /api/ref/referrers/me/accept-rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52763 - "POST /api/ref/referrers/me/reports HTTP/1.1" 201 Created

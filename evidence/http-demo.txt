@@ -1,6 +1,6 @@
 # HTTP 冒烟记录（uvicorn 真实进程 + httpx 真实请求）
 
-基址：http://127.0.0.1:54629
+基址：http://127.0.0.1:61998
 
 ### 0. 空库首次发布奖励规则 v1（管理员）
 HTTP 201
@@ -8,7 +8,7 @@ HTTP 201
   "rule": {
     "version": 1,
     "title": "转介绍奖励规则 v1（演示版）",
-    "published_at": "2026-12-13T03:14:10.479031+00:00"
+    "published_at": "2026-12-13T04:32:13.188677+00:00"
   }
 }
 
@@ -18,7 +18,7 @@ HTTP 200
   "rule": {
     "version": 1,
     "title": "转介绍奖励规则 v1（演示版）",
-    "published_at": "2026-12-13T11:14:10.479031+08:00"
+    "published_at": "2026-12-13T12:32:13.188677+08:00"
   }
 }
 
@@ -35,13 +35,13 @@ HTTP 403
 HTTP 201
 {
   "referrer": {
-    "referrer_id": "14096fe6-ac7d-4187-b0bc-67f3ecf9b247",
+    "referrer_id": "4b0b2299-9be3-42ce-8ab0-df81fcc5761d",
     "kind": "member",
     "status": "active",
     "display_name": "虚拟会员甲",
     "real_name_verified": true,
     "accepted_rule_version": 1,
-    "accepted_at": "2026-12-13T03:14:10.571536+00:00",
+    "accepted_at": "2026-12-13T04:32:13.215069+00:00",
     "current_rule_version": 1,
     "needs_reaccept": false,
     "settlement_eligible": true
@@ -52,31 +52,31 @@ HTTP 201
 ### 3. 发送短信验证码（境内通道桩）
 HTTP 202
 {
-  "request_id": "stub-241b101bac1c1bc8",
+  "request_id": "stub-514453790c9db50f",
   "expires_in": 300,
   "channel": "domestic_sms_stub",
-  "debug_code": "099479"
+  "debug_code": "094701"
 }
 
 ### 4. 外部个人登记 → 201（含一次性报备令牌）
 HTTP 201
 {
   "referrer": {
-    "referrer_id": "3a368b44-9857-42e7-a297-29d7fc6fd611",
+    "referrer_id": "f668fb07-1784-42dd-84c0-d458e85fb879",
     "kind": "external",
     "status": "active",
     "display_name": "虚构外部演示",
     "real_name_verified": false,
     "accepted_rule_version": 1,
-    "accepted_at": "2026-12-13T03:14:10.606109+00:00",
+    "accepted_at": "2026-12-13T04:32:13.235627+00:00",
     "current_rule_version": 1,
     "needs_reaccept": false,
     "settlement_eligible": false,
-    "phone_masked": "137****1650",
+    "phone_masked": "137****6333",
     "id_number_masked": "**************061X",
     "verified_at": null
   },
-  "report_token": "GqhUXj9FOlfqto6gKyv2IY9-Qs6_WJN2gUvHsl7miZ0",
+  "report_token": "i1pTAzHUEtesVdXItM18RHFgAoFzrbN29B3wNOdTXhA",
   "next_step": "等待客户员工在 /api/admin/ref/referrers/{id}/verify 完成实名核验；核验前报备的奖励暂缓"
 }
 
@@ -93,14 +93,14 @@ HTTP 409
 HTTP 201
 {
   "report": {
-    "report_id": "b4664a65-1b51-4a4d-8399-701a9ff49d51",
-    "referrer_id": "3a368b44-9857-42e7-a297-29d7fc6fd611",
+    "report_id": "3437eb6f-3077-401c-a3b4-9eb9e53c8c05",
+    "referrer_id": "f668fb07-1784-42dd-84c0-d458e85fb879",
     "subject": "虚构客户（演示）",
     "status": "submitted",
     "reward_status": "deferred",
     "settlement_eligible": false,
     "rule_version": 1,
-    "created_at": "2026-12-13T03:14:10.628739+00:00"
+    "created_at": "2026-12-13T04:32:13.250944+00:00"
   }
 }
 
@@ -108,19 +108,19 @@ HTTP 201
 HTTP 200
 {
   "referrer": {
-    "referrer_id": "3a368b44-9857-42e7-a297-29d7fc6fd611",
+    "referrer_id": "f668fb07-1784-42dd-84c0-d458e85fb879",
     "kind": "external",
     "status": "active",
     "display_name": "虚构外部演示",
     "real_name_verified": true,
     "accepted_rule_version": 1,
-    "accepted_at": "2026-12-13T11:14:10.606109+08:00",
+    "accepted_at": "2026-12-13T12:32:13.235627+08:00",
     "current_rule_version": 1,
     "needs_reaccept": false,
     "settlement_eligible": true,
-    "phone_masked": "137****1650",
+    "phone_masked": "137****6333",
     "id_number_masked": "**************061X",
-    "verified_at": "2026-12-13T03:14:10.643970+00:00"
+    "verified_at": "2026-12-13T04:32:13.262303+00:00"
   },
   "changed": true,
   "already_verified": false
@@ -130,14 +130,14 @@ HTTP 200
 HTTP 201
 {
   "report": {
-    "report_id": "92d9696e-73a2-4215-9480-96541fc2a790",
-    "referrer_id": "3a368b44-9857-42e7-a297-29d7fc6fd611",
+    "report_id": "f04717bb-c842-42c8-8dd6-69c8f551148f",
+    "referrer_id": "f668fb07-1784-42dd-84c0-d458e85fb879",
     "subject": "虚构客户（演示二）",
     "status": "submitted",
     "reward_status": "accrued",
     "settlement_eligible": true,
     "rule_version": 1,
-    "created_at": "2026-12-13T03:14:10.659940+00:00"
+    "created_at": "2026-12-13T04:32:13.274893+00:00"
   }
 }
 
@@ -146,14 +146,14 @@ HTTP 200
 {
   "items": [
     {
-      "report_id": "92d9696e-73a2-4215-9480-96541fc2a790",
-      "referrer_id": "3a368b44-9857-42e7-a297-29d7fc6fd611",
+      "report_id": "f04717bb-c842-42c8-8dd6-69c8f551148f",
+      "referrer_id": "f668fb07-1784-42dd-84c0-d458e85fb879",
       "subject": "虚构客户（演示二）",
       "status": "submitted",
       "reward_status": "accrued",
       "settlement_eligible": true,
       "rule_version": 1,
-      "created_at": "2026-12-13T11:14:10.659940+08:00"
+      "created_at": "2026-12-13T12:32:13.274893+08:00"
     }
   ],
   "total": 1
@@ -165,7 +165,7 @@ HTTP 201
   "rule": {
     "version": 2,
     "title": "转介绍奖励规则 v2（演示版）",
-    "published_at": "2026-12-13T03:14:10.678305+00:00"
+    "published_at": "2026-12-13T04:32:13.284213+00:00"
   }
 }
 
@@ -181,17 +181,17 @@ HTTP 409
   }
 }
 
-### 11. 重新勾选同意后报备 → 201
+### 11. 重新勾选同意 → 200（随后第 12 步再报备）
 HTTP 200
 {
   "referrer": {
-    "referrer_id": "14096fe6-ac7d-4187-b0bc-67f3ecf9b247",
+    "referrer_id": "4b0b2299-9be3-42ce-8ab0-df81fcc5761d",
     "kind": "member",
     "status": "active",
     "display_name": "虚拟会员甲",
     "real_name_verified": true,
     "accepted_rule_version": 2,
-    "accepted_at": "2026-12-13T11:14:10.692845+08:00",
+    "accepted_at": "2026-12-13T12:32:13.295284+08:00",
     "current_rule_version": 2,
     "needs_reaccept": false,
     "settlement_eligible": true
@@ -202,23 +202,23 @@ HTTP 200
 HTTP 201
 {
   "report": {
-    "report_id": "35de1948-6b9a-488d-808e-a5a0e7d66bdf",
-    "referrer_id": "14096fe6-ac7d-4187-b0bc-67f3ecf9b247",
+    "report_id": "fbd8ba4c-0ef8-4621-b0a1-35171ff170ab",
+    "referrer_id": "4b0b2299-9be3-42ce-8ab0-df81fcc5761d",
     "subject": "虚构客户（演示四）",
     "status": "submitted",
     "reward_status": "accrued",
     "settlement_eligible": true,
     "rule_version": 2,
-    "created_at": "2026-12-13T03:14:10.703186+00:00"
+    "created_at": "2026-12-13T04:32:13.304000+00:00"
   }
 }
 
 ### uvicorn 日志（截尾）
-INFO:     127.0.0.1:54632 - "POST /api/ref/referrers/external/reports HTTP/1.1" 201 Created
-INFO:     127.0.0.1:54632 - "POST /api/admin/ref/referrers/3a368b44-9857-42e7-a297-29d7fc6fd611/verify HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54632 - "POST /api/ref/referrers/external/reports HTTP/1.1" 201 Created
-INFO:     127.0.0.1:54632 - "GET /api/admin/ref/settlement/eligible HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54632 - "POST /api/admin/ref/reward-rules HTTP/1.1" 201 Created
-INFO:     127.0.0.1:54632 - "POST /api/ref/referrers/me/reports HTTP/1.1" 409 Conflict
-INFO:     127.0.0.1:54632 - "POST /api/ref/referrers/me/accept-rule HTTP/1.1" 200 OK
-INFO:     127.0.0.1:54632 - "POST /api/ref/referrers/me/reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:62018 - "POST /api/ref/referrers/external/reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:62018 - "POST /api/admin/ref/referrers/f668fb07-1784-42dd-84c0-d458e85fb879/verify HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62018 - "POST /api/ref/referrers/external/reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:62018 - "GET /api/admin/ref/settlement/eligible HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62018 - "POST /api/admin/ref/reward-rules HTTP/1.1" 201 Created
+INFO:     127.0.0.1:62018 - "POST /api/ref/referrers/me/reports HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:62018 - "POST /api/ref/referrers/me/accept-rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62018 - "POST /api/ref/referrers/me/reports HTTP/1.1" 201 Created

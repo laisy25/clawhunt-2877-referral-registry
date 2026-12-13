@@ -54,6 +54,22 @@ def test_sales_activate_forbidden_with_code(client):
     assert error_code(response) == "STAFF_NOT_ELIGIBLE"
 
 
+def test_staff_activate_without_agreement_still_403(client):
+    """验收 1 只看角色：员工漏传 / 传错 agree 也必须是 403，不能被 422 抢先。
+
+    否则验收结论会取决于请求体（是否带 agree），而不是身份 —— 这是不该有的耦合。
+    """
+    for payload in (
+        {"accepted_rule_version": 1, "agree": False},
+        {"accepted_rule_version": 1},
+    ):
+        response = client.post(
+            "/api/ref/referrers/me/activate", json=payload, headers=auth(STAFF_TOKEN)
+        )
+        assert response.status_code == 403, response.text
+        assert error_code(response) == "STAFF_NOT_ELIGIBLE"
+
+
 def test_member_activate_requires_login(client):
     response = client.post(
         "/api/ref/referrers/me/activate", json={"accepted_rule_version": 1, "agree": True}

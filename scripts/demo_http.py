@@ -224,7 +224,7 @@ def main() -> int:
         )
 
         show(
-            "11. 重新勾选同意后报备 → 201",
+            "11. 重新勾选同意 → 200（随后第 12 步再报备）",
             _post(
                 f"{base}/api/ref/referrers/me/accept-rule",
                 json={"accepted_rule_version": 2, "agree": True},

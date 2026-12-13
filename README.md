@@ -80,12 +80,16 @@ scripts/
   refresh_evidence.py  跑全量 pytest 写 evidence/tests.txt（UTF-8 / LF）
   demo_http.py         起 uvicorn + httpx 真打一遍主流程，写 evidence/http-demo.txt
   verify_acceptance.py 只走 HTTP 逐条打三条验收（不 import app 内部），写 evidence/acceptance.txt
-tests/            100 个用例（真实 PostgreSQL 16）
+tests/            101 个用例（真实 PostgreSQL 16）
 evidence/         tests.txt（pytest 实跑）、http-demo.txt（真实 HTTP 主流程）、
                   acceptance.txt（三条验收的独立 HTTP 自检）
 ```
 
 ## 四、运行
+
+命令块按 POSIX shell（Git Bash / WSL / Linux）书写；Windows PowerShell 把 `export NAME=...`
+换成 `$env:NAME="..."`，其余不变。`python` 指项目 venv 的解释器（先 `source .venv/bin/activate`
+或 `.\.venv\Scripts\Activate.ps1`）。
 
 ```bash
 python -m pip install -r requirements.txt
@@ -111,11 +115,15 @@ createdb ref2877_test
 createdb ref2877_mig
 export REF_TEST_DSN='postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_test'
 export REF_MIGRATION_DSN='postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_mig'
-python -m pytest                      # 100 passed
+python -m pytest                      # 101 passed
 python scripts/refresh_evidence.py    # 把本次输出写进 evidence/tests.txt
-python scripts/demo_http.py           # 真实 HTTP 主流程冒烟，写 evidence/http-demo.txt
+python scripts/demo_http.py           # 真实 HTTP 主流程冒烟，写 evidence/http-demo.txt（需「空库 + 仅一版规则」）
 python scripts/verify_acceptance.py   # 只走 HTTP 的三条验收自检，写 evidence/acceptance.txt
 ```
+
+`verify_acceptance.py` 可在同一个库上重复运行：它先 `GET /api/ref/reward-rules/current`
+读当前版本，再发布「当前版本 + 1」，外部登记用每次随机的手机号，所以不要求库是空的。
+`demo_http.py` 则要求「空库 + 仅一版规则」（它按 v1/v2 写死演示顺序），重跑前请重建库。
 
 ### 一步判定三条验收（给验收方）
 
@@ -156,11 +164,11 @@ python -m pytest -q \
 未核验外部报备奖励暂缓且不在结算候选、核验只影响之后的报备、核验幂等与审计事件、
 证件号密文可解且非明文、短信码过期与复用、错误契约、迁移与模型一致。
 
-按文件清点（100 个用例，与 `evidence/tests.txt` 的 `collected` 行对得上）：
+按文件清点（101 个用例，与 `evidence/tests.txt` 的 `collected` 行对得上）：
 
 | 文件 | 用例数 | 覆盖 |
 | --- | --- | --- |
-| `tests/test_member_activation.py` | 13 | 开通、角色拦截（staff/sales/admin）、幂等、GET me 三态 |
+| `tests/test_member_activation.py` | 14 | 开通、角色拦截（staff/sales/admin）、错误优先级、幂等、GET me 三态 |
 | `tests/test_external_registration.py` | 19 | 登记、手机号查重（含原样重放与错码）、写法归一化、证件加密、短信码全分支 |
 | `tests/test_rule_version_gate.py` | 9 | 发版、重同意、会员/外部两路报备门禁 |
 | `tests/test_reports.py` | 13 | 报备、奖励暂缓、结算候选、令牌轮换 |
@@ -169,7 +177,7 @@ python -m pytest -q \
 | `tests/test_errors_contract.py` | 7 | 错误信封、401/404/422、字段禁增 |
 | `tests/test_migrations.py` | 5 | 迁移建表、列/索引比对、部分唯一索引生效、downgrade |
 | `tests/test_oracle_and_mutation.py` | 5 | 独立标准答案复算、任意输入、比对会红 |
-| 合计 | 100 | 数字取自 `pytest --collect-only -q`（与 `evidence/tests.txt` 的 `collected 100 items` 一致） |
+| 合计 | 101 | 数字取自 `pytest --collect-only -q`（与 `evidence/tests.txt` 的 `collected 101 items` 一致） |
 
 「报备」与「结算批次」的边界：本单的 `/api/ref/referrers/*/reports` 只负责**收报备并按当时核验状态给出
 `reward_status` / `settlement_eligible` 快照**，以及 `/api/admin/ref/settlement/eligible` 这个**取数口**；
@@ -204,6 +212,7 @@ python -m pytest -q \
 | 待重同意 | 409 `RULE_REACCEPT_REQUIRED` | 原文未指定状态码，409 表示「当前状态不允许」 |
 | 短信验证码 | TTL 300 秒、单次有效、5 次错误作废 | 与常见境内服务商默认策略对齐，可由环境变量调 TTL |
 | 手机号判重与验证码的先后 | **先判重，再验码** | 见下方说明 |
+| 开通接口的错误优先级 | **角色先于请求体** | 员工/招商账号漏传或传错 `agree` 仍返回 403 `STAFF_NOT_ELIGIBLE`，验收 1 的结论不取决于请求体 |
 | 报备令牌 | 长期有效、可多次报备、可轮换 | 外部个人没有账号，定期过期会把报备路堵死 |
 | 核验前的报备 | `reward_status=deferred` 且不进结算候选 | 快照语义：核验只影响之后的报备，补发走运营复核 |
 | 会员实名 | 由 IAM 认证，`real_name_verified=true` | 会员本来就过了实名认证，不再重复人工核验 |

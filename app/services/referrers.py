@@ -224,12 +224,15 @@ def activate_member(
     agree: bool,
 ) -> tuple[Referrer, bool]:
     """返回 (referrer, created)。重复开通幂等：同一会员只留一行。"""
-    if not agree:
-        raise ApiError(422, "AGREEMENT_REQUIRED", "必须先勾选同意当前奖励规则")
+    # 角色判定先于请求体语义：验收 1 的口径是「员工账号调用开通接口返回 403」，
+    # 这个结论不能被 422 AGREEMENT_REQUIRED 抢先 —— 否则调用方漏传 agree 就会得到
+    # 一个与角色无关的错误码，验收结论取决于请求体而不是身份。
     if identity.is_staff_like:
         raise ApiError(403, "STAFF_NOT_ELIGIBLE", "客户员工与招商业务员账号不能开通转介绍人")
     if not identity.is_member:
         raise ApiError(403, "MEMBER_REQUIRED", "只有已认证会员可以开通转介绍人")
+    if not agree:
+        raise ApiError(422, "AGREEMENT_REQUIRED", "必须先勾选同意当前奖励规则")
     rule = require_current_rule(session)
     if accepted_rule_version != rule.version:
         raise ApiError(
