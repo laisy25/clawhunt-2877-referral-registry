@@ -28,10 +28,14 @@ os.environ.setdefault("REF_ID_ENCRYPTION_KEY", base64.urlsafe_b64encode(b"T" * 3
 os.environ.setdefault("REF_ID_FINGERPRINT_KEY", "test-fingerprint-key-0123456789")
 os.environ["REF_IAM_STUB_PATH"] = str(IAM_STUB)
 os.environ.setdefault("REF_SMS_CODE_TTL_SECONDS", "300")
+# 演示用的「验证码回显」开关必须对测试不可见：否则同一个 shell 里先跑
+# scripts/demo_http.py 再跑 pytest，test_sms_code_endpoint_does_not_echo_code 会假失败。
+os.environ.pop("REF_DEV_ECHO_SMS_CODE", None)
+# 测试库以 REF_TEST_DSN 为准，不被 shell 里遗留的 REF_DATABASE_URL（演示库）带偏
 if TEST_DSN:
-    os.environ.setdefault("REF_DATABASE_URL", TEST_DSN)
+    os.environ["REF_DATABASE_URL"] = TEST_DSN
 if MIG_DSN:
-    os.environ.setdefault("REF_MIGRATION_DSN", MIG_DSN)
+    os.environ["REF_MIGRATION_DSN"] = MIG_DSN
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402

@@ -78,9 +78,11 @@ app/
 migrations/       Alembic（0001_referral_registry）
 scripts/
   refresh_evidence.py  跑全量 pytest 写 evidence/tests.txt（UTF-8 / LF）
-  demo_http.py         起 uvicorn + httpx 真打一遍三条验收，写 evidence/http-demo.txt
-tests/            98 个用例（真实 PostgreSQL 16）
-evidence/         tests.txt（pytest 实跑）、http-demo.txt（真实 HTTP）
+  demo_http.py         起 uvicorn + httpx 真打一遍主流程，写 evidence/http-demo.txt
+  verify_acceptance.py 只走 HTTP 逐条打三条验收（不 import app 内部），写 evidence/acceptance.txt
+tests/            100 个用例（真实 PostgreSQL 16）
+evidence/         tests.txt（pytest 实跑）、http-demo.txt（真实 HTTP 主流程）、
+                  acceptance.txt（三条验收的独立 HTTP 自检）
 ```
 
 ## 四、运行
@@ -109,9 +111,10 @@ createdb ref2877_test
 createdb ref2877_mig
 export REF_TEST_DSN='postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_test'
 export REF_MIGRATION_DSN='postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_mig'
-python -m pytest                      # 98 passed
+python -m pytest                      # 100 passed
 python scripts/refresh_evidence.py    # 把本次输出写进 evidence/tests.txt
-python scripts/demo_http.py           # 真实 HTTP 冒烟，写 evidence/http-demo.txt
+python scripts/demo_http.py           # 真实 HTTP 主流程冒烟，写 evidence/http-demo.txt
+python scripts/verify_acceptance.py   # 只走 HTTP 的三条验收自检，写 evidence/acceptance.txt
 ```
 
 ### 一步判定三条验收（给验收方）
@@ -126,6 +129,22 @@ python -m pytest -q \
 # 期望：5 passed，退出码 0；任何一条断言被改坏，这条命令会红（非 0 退出）
 ```
 
+### 验收方怎么拿登录态与规则版本（桩说明）
+
+身份、短信都是桩：`data/iam_stub.sample.json`（`cp` 成 `data/iam_stub.json` 后生效）里是 6 个虚构 token，
+`Authorization: Bearer <token>` 直接用，不需要真实 IAM：
+
+| token | 角色 | 用途 |
+| --- | --- | --- |
+| `tok-member-1001` / `tok-member-1002` | `member`（已认证会员） | 会员开通、`GET /me`、报备 |
+| `tok-staff-2001` | `staff`（客户员工） | **验收 1 的主体**；人工核验、发布规则 |
+| `tok-sales-3001` | `sales`（招商业务员） | 验收 1 的另一主体（同样 403） |
+| `tok-admin-9001` | `admin`（平台管理员） | 发布规则版本、核验、取结算候选 |
+| `tok-account-4001` | `member` 但无 `member_id` | 未认证账号 → 403 `MEMBER_REQUIRED` |
+
+奖励规则版本只能经接口发布（本单不含规则管理端）：空库第一次 `POST /api/admin/ref/reward-rules` 是 v1，
+之后每次严格 +1；验收 3 就是「发 v2 → 未重新同意 → 报备 409 → 重新同意 → 报备 201」这条链。
+
 `tests/test_oracle_and_mutation.py` 是可复算性层：证件号校验位与手机号归一化的**标准答案在测试文件内独立重算**（不与 `app/validators.py` 共用常量），
 用固定种子随机生成 300 组证件号（每组 10 个错误校验位，共 3,000 次反例）与 200 组手机号写法逐组比对，
 并显式证明「把期望值改一个字，比对会抛 AssertionError」——避免出现只证明断言写了、没证明断言有效的自证。
@@ -137,12 +156,12 @@ python -m pytest -q \
 未核验外部报备奖励暂缓且不在结算候选、核验只影响之后的报备、核验幂等与审计事件、
 证件号密文可解且非明文、短信码过期与复用、错误契约、迁移与模型一致。
 
-按文件清点（98 个用例，与 `evidence/tests.txt` 的 `collected` 行对得上）：
+按文件清点（100 个用例，与 `evidence/tests.txt` 的 `collected` 行对得上）：
 
 | 文件 | 用例数 | 覆盖 |
 | --- | --- | --- |
 | `tests/test_member_activation.py` | 13 | 开通、角色拦截（staff/sales/admin）、幂等、GET me 三态 |
-| `tests/test_external_registration.py` | 17 | 登记、手机号查重与写法归一化、证件加密、短信码全分支 |
+| `tests/test_external_registration.py` | 19 | 登记、手机号查重（含原样重放与错码）、写法归一化、证件加密、短信码全分支 |
 | `tests/test_rule_version_gate.py` | 9 | 发版、重同意、会员/外部两路报备门禁 |
 | `tests/test_reports.py` | 13 | 报备、奖励暂缓、结算候选、令牌轮换 |
 | `tests/test_staff_verification.py` | 9 | 人工核验、幂等、角色限制、404/422 |
@@ -150,7 +169,7 @@ python -m pytest -q \
 | `tests/test_errors_contract.py` | 7 | 错误信封、401/404/422、字段禁增 |
 | `tests/test_migrations.py` | 5 | 迁移建表、列/索引比对、部分唯一索引生效、downgrade |
 | `tests/test_oracle_and_mutation.py` | 5 | 独立标准答案复算、任意输入、比对会红 |
-| 合计 | 98 | 数字取自 `pytest --collect-only -q`（与 `evidence/tests.txt` 的 `collected 98 items` 一致） |
+| 合计 | 100 | 数字取自 `pytest --collect-only -q`（与 `evidence/tests.txt` 的 `collected 100 items` 一致） |
 
 「报备」与「结算批次」的边界：本单的 `/api/ref/referrers/*/reports` 只负责**收报备并按当时核验状态给出
 `reward_status` / `settlement_eligible` 快照**，以及 `/api/admin/ref/settlement/eligible` 这个**取数口**；
@@ -184,9 +203,21 @@ python -m pytest -q \
 | 手机号重复 | 409 `PHONE_ALREADY_REGISTERED` | 与 409 `RULE_REACCEPT_REQUIRED` 同状态码，靠 code 区分 |
 | 待重同意 | 409 `RULE_REACCEPT_REQUIRED` | 原文未指定状态码，409 表示「当前状态不允许」 |
 | 短信验证码 | TTL 300 秒、单次有效、5 次错误作废 | 与常见境内服务商默认策略对齐，可由环境变量调 TTL |
+| 手机号判重与验证码的先后 | **先判重，再验码** | 见下方说明 |
 | 报备令牌 | 长期有效、可多次报备、可轮换 | 外部个人没有账号，定期过期会把报备路堵死 |
 | 核验前的报备 | `reward_status=deferred` 且不进结算候选 | 快照语义：核验只影响之后的报备，补发走运营复核 |
 | 会员实名 | 由 IAM 认证，`real_name_verified=true` | 会员本来就过了实名认证，不再重复人工核验 |
+
+**为什么先判重再验码**：验收 2 的口径是「同一手机号第二次登记返回 409」。如果先验码，
+把首次登记的请求原样重放（验证码已被消费）会先撞 400 `SMS_CODE_NOT_SENT`，
+结果就取决于调用方有没有重新取码 —— 同一份验收在不同调用方式下结论不同，这是不该有的不确定性。
+所以号码已登记时无条件返回 409；新号码仍必须先通过短信验证（`test_duplicate_phone_wins_over_invalid_code`、
+`test_replayed_code_still_returns_duplicate_409`、`test_sms_code_single_use_at_gateway` 三条用例把两侧都钉住）。
+
+代价要如实说：未持码的人可以对任意外部手机号 `POST /api/ref/referrers/external` 一次，
+靠 409/其他错误码的差别探测该号码**是否已登记**；响应里没有任何已有转介绍人的字段（姓名、证件、令牌都拿不到），
+只泄露一个布尔值。缓解：短信发送口与登记口按来源 IP / 号码做频率限制（由短信网关与 API 网关负责，不在本单实现），
+或改成「先验码、重复时再回 409」并在验收口径里允许先取码 —— 两种都能消除该泄露，本单按验收口径选了前者。
 
 ## 八、数据与安全
 

@@ -338,10 +338,15 @@ def register_external(
             f"奖励规则已更新到 v{rule.version}，请拉取最新版本后重新勾选",
             {"current_rule_version": rule.version},
         )
-    # 先校验短信验证码再查重：避免未持码的人拿 409 探测号码是否已登记
-    sms.verify(clean_phone, sms_code)
+    # 查重先于验证码校验：验收口径是「同一手机号第二次登记一律 409」。
+    # 若先验码，原样重放（验证码已被首次登记消费）会先撞 400 SMS_CODE_NOT_SENT，
+    # 让验收 2 的结果取决于调用方是否重新取码，属于不该有的不确定性。
+    # 代价：未持码者可以探测某个号码是否已登记（只能拿到 409 与否，响应里没有任何
+    # 已有转介绍人的字段）；缓解方式见 README 第七节「手机号判重与验证码的先后」。
     if _find_external_by_phone(session, clean_phone) is not None:
         raise ApiError(409, "PHONE_ALREADY_REGISTERED", "该手机号已登记外部转介绍人")
+    # 新号码仍必须先证明持有该手机号：验证码单次有效、5 次错误作废、TTL 300 秒
+    sms.verify(clean_phone, sms_code)
 
     settings = get_settings()
     token = secrets.token_urlsafe(32)

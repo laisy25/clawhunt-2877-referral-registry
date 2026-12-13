@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import time
 
+import pytest
 from sqlalchemy import func, select
 
+from app.errors import ApiError
 from app.models import Referrer
 from app.services.referrers import decrypt_for_audit
 from tests.support import (
@@ -151,14 +153,40 @@ def test_expired_sms_code_rejected(client, fast_clock):
     assert error_code(response) == "SMS_CODE_EXPIRED"
 
 
-def test_sms_code_is_single_use(client):
+def test_replayed_code_still_returns_duplicate_409(client):
+    """原样重放（验证码已被首次登记消费）也必须拿到 409。
+
+    验收 2 的口径是「同一手机号第二次登记返回 409」，这条结果不能取决于调用方
+    是否重新取验证码。验证码本身仍是单次有效，见 test_sms_code_single_use_at_gateway。
+    """
     phone = "13800000011"
     payload = external_payload(client, phone)
     first = client.post("/api/ref/referrers/external", json=payload)
     assert first.status_code == 201
     replay = client.post("/api/ref/referrers/external", json=payload)
-    assert replay.status_code == 400
-    assert error_code(replay) == "SMS_CODE_NOT_SENT"
+    assert replay.status_code == 409
+    assert error_code(replay) == "PHONE_ALREADY_REGISTERED"
+
+
+def test_sms_code_single_use_at_gateway(client):
+    """验证码单次有效在通道层成立，不依赖手机号判重顺序。"""
+    gateway = client.app.state.sms
+    gateway.reset()
+    gateway.send("13800000099")
+    code = gateway.last_code("13800000099")
+    gateway.verify("13800000099", code)
+    with pytest.raises(ApiError) as excinfo:
+        gateway.verify("13800000099", code)
+    assert excinfo.value.code == "SMS_CODE_NOT_SENT"
+
+
+def test_duplicate_phone_wins_over_invalid_code(client):
+    """判重先于验码：号码已登记时，即使验证码是错的也返回 409（不是 400）。"""
+    register_external(client, phone="13800000018")
+    payload = external_payload(client, "13800000018", sms_code="000000")
+    response = client.post("/api/ref/referrers/external", json=payload)
+    assert response.status_code == 409
+    assert error_code(response) == "PHONE_ALREADY_REGISTERED"
 
 
 def test_external_register_requires_rule_agreement(client):
