@@ -10,7 +10,7 @@ uvicorn 进程、用 httpx 发真实请求，按验收原文的顺序手工走�
 是 v1 / 手机号未登记，第二次跑会得到 8 条假失败）。
 
 前置（与 scripts/demo_http.py 相同）：
-    set REF_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5433/ref2877_demo
+    set REF_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_demo
     set REF_ID_ENCRYPTION_KEY=... & set REF_ID_FINGERPRINT_KEY=...
     set REF_IAM_STUB_PATH=data/iam_stub.json
     set REF_DEV_ECHO_SMS_CODE=1        # 仅本地：桩通道把验证码带回响应

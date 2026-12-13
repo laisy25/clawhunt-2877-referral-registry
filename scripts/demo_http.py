@@ -2,7 +2,7 @@
 """真实 HTTP 冒烟：起一个 uvicorn 进程，用 httpx 把三条验收路径各打一遍。
 
 前置：一个已迁移且只放了一版奖励规则的空库。
-    set REF_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5433/ref2877_demo
+    set REF_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_demo
     set REF_ID_ENCRYPTION_KEY=... & set REF_ID_FINGERPRINT_KEY=...
     set REF_IAM_STUB_PATH=data/iam_stub.json
     set REF_DEV_ECHO_SMS_CODE=1     # 仅演示：桩通道把验证码带回响应

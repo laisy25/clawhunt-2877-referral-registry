@@ -2,8 +2,8 @@
 """刷新证据：跑全量 pytest 并把输出写进 evidence/tests.txt（UTF-8, LF）。
 
 用法：
-    set REF_TEST_DSN=postgresql+psycopg://postgres@127.0.0.1:5433/ref2877_test
-    set REF_MIGRATION_DSN=postgresql+psycopg://postgres@127.0.0.1:5433/ref2877_mig
+    set REF_TEST_DSN=postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_test
+    set REF_MIGRATION_DSN=postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_mig
     python scripts/refresh_evidence.py
 
 用 python 写文件而不是 `>` 重定向：Windows 控制台代码页会把中文写成乱码。

@@ -95,8 +95,8 @@ evidence/         tests.txt（pytest 实跑）、http-demo.txt（真实 HTTP 主
 
 ```bash
 python -m pip install -r requirements.txt
-# 1) 准备库（示例用本机 trust 认证的 postgres 角色；生产换成客户账号并加密码）
-createdb refdb 2>/dev/null || true
+# 1) 准备库（-U postgres 与下面 DSN 里的 postgres@ 对应；生产换成客户账号并加密码）
+createdb -h 127.0.0.1 -p 5432 -U postgres refdb 2>/dev/null || true
 export REF_DATABASE_URL='postgresql+psycopg://postgres@127.0.0.1:5432/refdb'
 export REF_ID_ENCRYPTION_KEY="$(python -c 'import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
 export REF_ID_FINGERPRINT_KEY="$(python -c 'import os;print(os.urandom(24).hex())')"
@@ -115,8 +115,8 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ### 1) 单元/接口测试（只依赖 REF_TEST_DSN / REF_MIGRATION_DSN）
 
 ```bash
-createdb ref2877_test 2>/dev/null || true
-createdb ref2877_mig  2>/dev/null || true
+createdb -h 127.0.0.1 -p 5432 -U postgres ref2877_test 2>/dev/null || true
+createdb -h 127.0.0.1 -p 5432 -U postgres ref2877_mig  2>/dev/null || true
 export REF_TEST_DSN='postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_test'
 export REF_MIGRATION_DSN='postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_mig'
 python -m pytest                      # 101 passed（同库可重复跑）
@@ -132,7 +132,7 @@ starlette/anyio 版本浮动（本机 2 条），不影响退出码。
 运行期的全部配置，所以下面的块是自包含的（与上一块分开执行，`unset` 掉迁移 DSN）：
 
 ```bash
-createdb ref2877_demo 2>/dev/null || true
+createdb -h 127.0.0.1 -p 5432 -U postgres ref2877_demo 2>/dev/null || true
 unset REF_MIGRATION_DSN
 export REF_DATABASE_URL='postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_demo'
 export REF_ID_ENCRYPTION_KEY="$(python -c 'import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
@@ -153,8 +153,8 @@ python scripts/verify_acceptance.py   # 第 2 次：同一个库，仍 14 PASS /
 `demo_http.py` 按 v1/v2 写死演示顺序，重跑前重建库：
 
 ```bash
-dropdb ref2877_demo 2>/dev/null || true
-createdb ref2877_demo
+dropdb -h 127.0.0.1 -p 5432 -U postgres --if-exists ref2877_demo 2>/dev/null || true
+createdb -h 127.0.0.1 -p 5432 -U postgres ref2877_demo
 python -m alembic upgrade head
 python scripts/demo_http.py           # 写 evidence/http-demo.txt
 ```
