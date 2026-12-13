@@ -55,9 +55,10 @@ def test_sales_activate_forbidden_with_code(client):
 
 
 def test_staff_activate_without_agreement_still_403(client):
-    """验收 1 只看角色：员工漏传 / 传错 agree 也必须是 403，不能被 422 抢先。
+    """验收 1 只看角色：员工漏传 agree / agree=false 也必须是 403，不能被 422 抢先。
 
     否则验收结论会取决于请求体（是否带 agree），而不是身份 —— 这是不该有的耦合。
+    （agree 为非布尔值是请求体格式错误，由框架在进入处理函数前返回 422，与此无关。）
     """
     for payload in (
         {"accepted_rule_version": 1, "agree": False},

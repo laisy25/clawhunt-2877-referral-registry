@@ -5,6 +5,11 @@
 2. 同一手机号只能登记一个外部转介绍人 → 409 PHONE_ALREADY_REGISTERED；
 3. 规则发新版后，未重新勾选同意的报备 → 409 RULE_REACCEPT_REQUIRED。
 未核验的外部转介绍人仍可报备，但 reward_status=deferred、settlement_eligible=false。
+
+事务边界：写操作在服务函数返回前 ``session.commit()``，而不是依赖 ``get_session``
+的 yield 依赖收尾。FastAPI 对 yield 依赖的收尾（commit）发生在响应**发出之后**，
+调用方拿到 200 后立刻发下一个请求（换连接/新连接）时可能读到未提交的旧状态 ——
+验收 3 的「重新同意 → 立刻报备」就踩得到。这里显式提交，保证读己之写。
 """
 from __future__ import annotations
 
@@ -98,6 +103,7 @@ def publish_rule(
             session.flush()
     except IntegrityError as exc:
         raise ApiError(409, "RULE_VERSION_CONFLICT", "该规则版本已存在") from exc
+    session.commit()
     return rule
 
 
@@ -251,6 +257,7 @@ def activate_member(
             session, existing, version=rule.version, source="activate", actor_account_id=identity.account_id
         )
         session.flush()
+        session.commit()
         return existing, False
 
     referrer = Referrer(
@@ -280,11 +287,13 @@ def activate_member(
             session, referrer, version=rule.version, source="activate", actor_account_id=identity.account_id
         )
         session.flush()
+        session.commit()
         return referrer, False
     _record_acceptance(
         session, referrer, version=rule.version, source="activate", actor_account_id=identity.account_id
     )
     session.flush()
+    session.commit()
     return referrer, True
 
 
@@ -304,6 +313,7 @@ def accept_member_rule(session: Session, *, identity: Identity, accepted_rule_ve
         session, referrer, version=rule.version, source="reaccept", actor_account_id=identity.account_id
     )
     session.flush()
+    session.commit()
     return referrer
 
 
@@ -379,6 +389,7 @@ def register_external(
         session, referrer, version=rule.version, source="external_register", actor_account_id=actor_account_id
     )
     session.flush()
+    session.commit()
     return referrer, token
 
 
@@ -398,6 +409,7 @@ def accept_external_rule(session: Session, *, token: str | None, accepted_rule_v
         session, referrer, version=rule.version, source="reaccept", actor_account_id=None
     )
     session.flush()
+    session.commit()
     return referrer
 
 
@@ -445,6 +457,7 @@ def verify_external(
         )
     )
     session.flush()
+    session.commit()
     return referrer, True
 
 
@@ -500,6 +513,7 @@ def _create_report(
     )
     session.add(report)
     session.flush()
+    session.commit()
     return report
 
 
@@ -564,6 +578,7 @@ def rotate_report_token(session: Session, *, referrer_id: uuid.UUID, actor: Iden
     referrer.report_token_hash = _hash_token(token)
     referrer.updated_at = _now()
     session.flush()
+    session.commit()
     return referrer, token
 
 

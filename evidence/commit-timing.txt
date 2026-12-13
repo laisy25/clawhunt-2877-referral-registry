@@ -1,0 +1,19 @@
+# 写请求提交时序核验（第二轮复核新增，UTF-8 / LF）
+
+问题：FastAPI 对 yield 依赖的收尾（get_session 里的 commit）发生在响应发出之后，
+调用方拿到 200 后立刻发下一个请求时可能读到未提交的旧状态（验收 3 的「重新同意 → 立刻报备」）。
+修法：写操作在服务函数返回前显式 session.commit()。
+
+度量：每次 request 记录客户端收到响应的时间 recv_at、以及 Session.commit 开始时间；
+delta = commit_start - recv_at，负值表示提交在响应发出之前。
+
+## 修复前（旧实现：只依赖 get_session 收尾提交）
+iter0 -0.000386s / iter1 -0.000127s / iter2 +0.000195s  → 提交与响应收发并发，可在响应之后
+
+## 修复后（本次提交）
+iter0: status=201 commit_start - recv_at = -0.003653s  commits=2
+iter1: status=201 commit_start - recv_at = -0.002947s  commits=2
+iter2: status=201 commit_start - recv_at = -0.001679s  commits=2
+iter3: status=201 commit_start - recv_at = -0.001966s  commits=2
+iter4: status=201 commit_start - recv_at = -0.001803s  commits=2
+MAX delta = -0.001679s （负值=响应前已提交）

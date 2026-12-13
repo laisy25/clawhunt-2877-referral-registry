@@ -82,7 +82,9 @@ scripts/
   verify_acceptance.py 只走 HTTP 逐条打三条验收（不 import app 内部），写 evidence/acceptance.txt
 tests/            101 个用例（真实 PostgreSQL 16）
 evidence/         tests.txt（pytest 实跑）、http-demo.txt（真实 HTTP 主流程）、
-                  acceptance.txt（三条验收的独立 HTTP 自检）
+                  acceptance.txt（三条验收的独立 HTTP 自检）、
+                  acceptance-rerun.txt（同一个库上的第二次自检）、
+                  commit-timing.txt（写请求提交时序：响应前已提交）
 ```
 
 ## 四、运行
@@ -93,9 +95,9 @@ evidence/         tests.txt（pytest 实跑）、http-demo.txt（真实 HTTP 主
 
 ```bash
 python -m pip install -r requirements.txt
-# 1) 准备库
-createdb refdb
-export REF_DATABASE_URL='postgresql+psycopg://ref_app:change-me@127.0.0.1:5432/refdb'
+# 1) 准备库（示例用本机 trust 认证的 postgres 角色；生产换成客户账号并加密码）
+createdb refdb 2>/dev/null || true
+export REF_DATABASE_URL='postgresql+psycopg://postgres@127.0.0.1:5432/refdb'
 export REF_ID_ENCRYPTION_KEY="$(python -c 'import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
 export REF_ID_FINGERPRINT_KEY="$(python -c 'import os;print(os.urandom(24).hex())')"
 export REF_IAM_STUB_PATH=data/iam_stub.json
@@ -110,20 +112,54 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ## 五、测试（真实 PostgreSQL，不需要 Docker）
 
+### 1) 单元/接口测试（只依赖 REF_TEST_DSN / REF_MIGRATION_DSN）
+
 ```bash
-createdb ref2877_test
-createdb ref2877_mig
+createdb ref2877_test 2>/dev/null || true
+createdb ref2877_mig  2>/dev/null || true
 export REF_TEST_DSN='postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_test'
 export REF_MIGRATION_DSN='postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_mig'
-python -m pytest                      # 101 passed
+python -m pytest                      # 101 passed（同库可重复跑）
 python scripts/refresh_evidence.py    # 把本次输出写进 evidence/tests.txt
-python scripts/demo_http.py           # 真实 HTTP 主流程冒烟，写 evidence/http-demo.txt（需「空库 + 仅一版规则」）
-python scripts/verify_acceptance.py   # 只走 HTTP 的三条验收自检，写 evidence/acceptance.txt
 ```
 
-`verify_acceptance.py` 可在同一个库上重复运行：它先 `GET /api/ref/reward-rules/current`
-读当前版本，再发布「当前版本 + 1」，外部登记用每次随机的手机号，所以不要求库是空的。
-`demo_http.py` 则要求「空库 + 仅一版规则」（它按 v1/v2 写死演示顺序），重跑前请重建库。
+加密密钥与 IAM 桩由 `tests/conftest.py` 注入，所以这里只导两个 DSN；末行 warning 条数随
+starlette/anyio 版本浮动（本机 2 条），不影响退出码。
+
+### 2) 三条验收的 HTTP 自检（`14 PASS / 0 FAIL`，可在同一个库上重复跑）
+
+`verify_acceptance.py` 起真实 uvicorn、用 httpx 发真实请求，**不 import app 内部**；它需要
+运行期的全部配置，所以下面的块是自包含的（与上一块分开执行，`unset` 掉迁移 DSN）：
+
+```bash
+createdb ref2877_demo 2>/dev/null || true
+unset REF_MIGRATION_DSN
+export REF_DATABASE_URL='postgresql+psycopg://postgres@127.0.0.1:5432/ref2877_demo'
+export REF_ID_ENCRYPTION_KEY="$(python -c 'import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
+export REF_ID_FINGERPRINT_KEY="$(python -c 'import os;print(os.urandom(24).hex())')"
+cp data/iam_stub.sample.json data/iam_stub.json
+export REF_IAM_STUB_PATH=data/iam_stub.json
+export REF_DEV_ECHO_SMS_CODE=1        # 仅本地：桩通道把验证码带回响应，生产不得开
+python -m alembic upgrade head
+python scripts/verify_acceptance.py   # 第 1 次：14 PASS / 0 FAIL（写 evidence/acceptance.txt）
+python scripts/verify_acceptance.py   # 第 2 次：同一个库，仍 14 PASS / 0 FAIL（可另存为 acceptance-rerun.txt）
+```
+
+`verify_acceptance.py` 不要求库是空的：它先 `GET /api/ref/reward-rules/current` 读当前版本，
+再发布「当前版本 + 1」，外部登记用每次随机的手机号。
+
+### 3) 主流程冒烟（可选，要求「空库 + 仅一版规则」）
+
+`demo_http.py` 按 v1/v2 写死演示顺序，重跑前重建库：
+
+```bash
+dropdb ref2877_demo 2>/dev/null || true
+createdb ref2877_demo
+python -m alembic upgrade head
+python scripts/demo_http.py           # 写 evidence/http-demo.txt
+```
+
+证据文件的生成时间/环境写在各自文件头与 `evidence/tests.txt` 里。
 
 ### 一步判定三条验收（给验收方）
 
@@ -212,7 +248,8 @@ python -m pytest -q \
 | 待重同意 | 409 `RULE_REACCEPT_REQUIRED` | 原文未指定状态码，409 表示「当前状态不允许」 |
 | 短信验证码 | TTL 300 秒、单次有效、5 次错误作废 | 与常见境内服务商默认策略对齐，可由环境变量调 TTL |
 | 手机号判重与验证码的先后 | **先判重，再验码** | 见下方说明 |
-| 开通接口的错误优先级 | **角色先于请求体** | 员工/招商账号漏传或传错 `agree` 仍返回 403 `STAFF_NOT_ELIGIBLE`，验收 1 的结论不取决于请求体 |
+| 写操作的提交时机 | **服务函数返回前 `session.commit()`** | FastAPI 的 yield 依赖收尾在响应发出之后，靠它提交会让「重同意 → 立刻报备」偶发 409；显式提交保证读己之写（`evidence/commit-timing.txt`） |
+| 开通接口的错误优先级 | **角色先于请求体** | 员工/招商账号漏传 `agree` 或传 `agree=false` 仍返回 403 `STAFF_NOT_ELIGIBLE`；若 `agree` 不是布尔值，属于请求体格式错误，由框架在进入处理函数前返回 422（与角色无关） |
 | 报备令牌 | 长期有效、可多次报备、可轮换 | 外部个人没有账号，定期过期会把报备路堵死 |
 | 核验前的报备 | `reward_status=deferred` 且不进结算候选 | 快照语义：核验只影响之后的报备，补发走运营复核 |
 | 会员实名 | 由 IAM 认证，`real_name_verified=true` | 会员本来就过了实名认证，不再重复人工核验 |
