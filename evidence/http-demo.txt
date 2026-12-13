@@ -1,0 +1,224 @@
+# HTTP 冒烟记录（uvicorn 真实进程 + httpx 真实请求）
+
+基址：http://127.0.0.1:50582
+
+### 0. 空库首次发布奖励规则 v1（管理员）
+HTTP 201
+{
+  "rule": {
+    "version": 1,
+    "title": "转介绍奖励规则 v1（演示版）",
+    "published_at": "2026-12-13T02:58:04.117692+00:00"
+  }
+}
+
+### 0b. 当前生效规则
+HTTP 200
+{
+  "rule": {
+    "version": 1,
+    "title": "转介绍奖励规则 v1（演示版）",
+    "published_at": "2026-12-13T10:58:04.117692+08:00"
+  }
+}
+
+### 1. 验收①：员工账号开通转介绍人 → 403 STAFF_NOT_ELIGIBLE
+HTTP 403
+{
+  "error": {
+    "code": "STAFF_NOT_ELIGIBLE",
+    "message": "客户员工与招商业务员账号不能开通转介绍人"
+  }
+}
+
+### 2. 会员一键开通 → 201，记录 accepted_rule_version=1
+HTTP 201
+{
+  "referrer": {
+    "referrer_id": "7e33fa88-9d8d-4743-847c-4cb17b0e3ea1",
+    "kind": "member",
+    "status": "active",
+    "display_name": "虚拟会员甲",
+    "real_name_verified": true,
+    "accepted_rule_version": 1,
+    "accepted_at": "2026-12-13T02:58:04.196145+00:00",
+    "current_rule_version": 1,
+    "needs_reaccept": false,
+    "settlement_eligible": true
+  },
+  "created": true
+}
+
+### 3. 发送短信验证码（境内通道桩）
+HTTP 202
+{
+  "request_id": "stub-29feec091eba3b51",
+  "expires_in": 300,
+  "channel": "domestic_sms_stub",
+  "debug_code": "001329"
+}
+
+### 4. 外部个人登记 → 201（含一次性报备令牌）
+HTTP 201
+{
+  "referrer": {
+    "referrer_id": "ffa270b7-7240-4262-ae38-2bcad0609263",
+    "kind": "external",
+    "status": "active",
+    "display_name": "虚构外部演示",
+    "real_name_verified": false,
+    "accepted_rule_version": 1,
+    "accepted_at": "2026-12-13T02:58:04.225524+00:00",
+    "current_rule_version": 1,
+    "needs_reaccept": false,
+    "settlement_eligible": false,
+    "phone_masked": "137****0684",
+    "id_number_masked": "**************061X",
+    "verified_at": null
+  },
+  "report_token": "QMMuyCKXfwwHxnPimJlnX5vD56pC0gwXevizMlBjwCE",
+  "next_step": "等待客户员工在 /api/admin/ref/referrers/{id}/verify 完成实名核验；核验前报备的奖励暂缓"
+}
+
+### 5. 验收②：同一手机号再次登记 → 409 PHONE_ALREADY_REGISTERED
+HTTP 409
+{
+  "error": {
+    "code": "PHONE_ALREADY_REGISTERED",
+    "message": "该手机号已登记外部转介绍人"
+  }
+}
+
+### 6. 未核验先报备 → 201，但 reward_status=deferred、settlement_eligible=false
+HTTP 201
+{
+  "report": {
+    "report_id": "3c02896c-cbf8-4785-a72f-ed5db02c55ac",
+    "referrer_id": "ffa270b7-7240-4262-ae38-2bcad0609263",
+    "subject": "虚构客户（演示）",
+    "status": "submitted",
+    "reward_status": "deferred",
+    "settlement_eligible": false,
+    "rule_version": 1,
+    "created_at": "2026-12-13T02:58:04.243502+00:00"
+  }
+}
+
+### 7. 员工人工核验 → 200，real_name_verified=true
+HTTP 200
+{
+  "referrer": {
+    "referrer_id": "ffa270b7-7240-4262-ae38-2bcad0609263",
+    "kind": "external",
+    "status": "active",
+    "display_name": "虚构外部演示",
+    "real_name_verified": true,
+    "accepted_rule_version": 1,
+    "accepted_at": "2026-12-13T10:58:04.225524+08:00",
+    "current_rule_version": 1,
+    "needs_reaccept": false,
+    "settlement_eligible": true,
+    "phone_masked": "137****0684",
+    "id_number_masked": "**************061X",
+    "verified_at": "2026-12-13T02:58:04.253897+00:00"
+  },
+  "changed": true,
+  "already_verified": false
+}
+
+### 8. 核验后再报备 → 201，reward_status=accrued
+HTTP 201
+{
+  "report": {
+    "report_id": "c72a5c67-4c40-471d-9653-65ad7e70942f",
+    "referrer_id": "ffa270b7-7240-4262-ae38-2bcad0609263",
+    "subject": "虚构客户（演示二）",
+    "status": "submitted",
+    "reward_status": "accrued",
+    "settlement_eligible": true,
+    "rule_version": 1,
+    "created_at": "2026-12-13T02:58:04.265790+00:00"
+  }
+}
+
+### 8b. 结算候选报备（只出会员与已核验的外部）
+HTTP 200
+{
+  "items": [
+    {
+      "report_id": "c72a5c67-4c40-471d-9653-65ad7e70942f",
+      "referrer_id": "ffa270b7-7240-4262-ae38-2bcad0609263",
+      "subject": "虚构客户（演示二）",
+      "status": "submitted",
+      "reward_status": "accrued",
+      "settlement_eligible": true,
+      "rule_version": 1,
+      "created_at": "2026-12-13T10:58:04.265790+08:00"
+    }
+  ],
+  "total": 1
+}
+
+### 9. 发布新奖励规则版本 → 201（v2）
+HTTP 201
+{
+  "rule": {
+    "version": 2,
+    "title": "转介绍奖励规则 v2（演示版）",
+    "published_at": "2026-12-13T02:58:04.280557+00:00"
+  }
+}
+
+### 10. 验收③：未重新同意就报备 → 409 RULE_REACCEPT_REQUIRED
+HTTP 409
+{
+  "error": {
+    "code": "RULE_REACCEPT_REQUIRED",
+    "message": "奖励规则已发布新版本，报备前必须先重新勾选同意",
+    "current_rule_version": 2,
+    "accepted_rule_version": 1,
+    "reaccept_endpoint": "/api/ref/referrers/me/accept-rule"
+  }
+}
+
+### 11. 重新勾选同意后报备 → 201
+HTTP 200
+{
+  "referrer": {
+    "referrer_id": "7e33fa88-9d8d-4743-847c-4cb17b0e3ea1",
+    "kind": "member",
+    "status": "active",
+    "display_name": "虚拟会员甲",
+    "real_name_verified": true,
+    "accepted_rule_version": 2,
+    "accepted_at": "2026-12-13T10:58:04.291283+08:00",
+    "current_rule_version": 2,
+    "needs_reaccept": false,
+    "settlement_eligible": true
+  }
+}
+
+### 12. 报备成功 → 201，rule_version=2
+HTTP 201
+{
+  "report": {
+    "report_id": "5c90ea07-de96-4190-b153-c8789f971355",
+    "referrer_id": "7e33fa88-9d8d-4743-847c-4cb17b0e3ea1",
+    "subject": "虚构客户（演示四）",
+    "status": "submitted",
+    "reward_status": "accrued",
+    "settlement_eligible": true,
+    "rule_version": 2,
+    "created_at": "2026-12-13T02:58:04.299836+00:00"
+  }
+}
+
+### uvicorn 日志（截尾）
+INFO:     127.0.0.1:50590 - "POST /api/ref/referrers/external/reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50590 - "POST /api/admin/ref/referrers/ffa270b7-7240-4262-ae38-2bcad0609263/verify HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50590 - "POST /api/ref/referrers/external/reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50590 - "GET /api/admin/ref/settlement/eligible HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50590 - "POST /api/admin/ref/reward-rules HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50590 - "POST /api/ref/referrers/me/reports HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:50590 - "POST /api/ref/referrers/me/accept-rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50590 - "POST /api/ref/referrers/me/reports HTTP/1.1" 201 Created

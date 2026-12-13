@@ -1,0 +1,40 @@
+# 测试实跑记录（本文件由 scripts/refresh_evidence.py 生成，UTF-8 / LF）
+
+时间：2026-12-13T10:58:33+08:00
+解释器：3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]
+平台：Windows-11-10.0.26300-SP0
+PostgreSQL：PostgreSQL 16.2, compiled by Visual C++ build 1937, 64-bit
+测试库：postgresql+psycopg://postgres@127.0.0.1:5477/ref2877_test
+迁移库：postgresql+psycopg://postgres@127.0.0.1:5477/ref2877_mig
+命令：python -m pytest
+
+==============================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\36315\Documents\deepseek-harness\default-workspace\deliveries\clawhunt-2877
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collected 98 items
+
+tests\test_crypto_and_validation.py ....................                 [ 20%]
+tests\test_errors_contract.py .......                                    [ 27%]
+tests\test_external_registration.py .................                    [ 44%]
+tests\test_member_activation.py .............                            [ 58%]
+tests\test_migrations.py .....                                           [ 63%]
+tests\test_oracle_and_mutation.py .....                                  [ 68%]
+tests\test_reports.py .............                                      [ 81%]
+tests\test_rule_version_gate.py .........                                [ 90%]
+tests\test_staff_verification.py .........                               [100%]
+
+============================== warnings summary ===============================
+..\..\..\..\..\AppData\Local\Temp\ref2877\venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\36315\AppData\Local\Temp\ref2877\venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 98 passed, 1 warning in 17.13s ========================
+
+==================== 结论 ====================
+命令退出码：0（0 = 全部用例通过）
+摘要末行：======================= 98 passed, 1 warning in 17.13s ========================

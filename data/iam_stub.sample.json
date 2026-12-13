@@ -1,0 +1,28 @@
+{
+  "tokens": {
+    "tok-member-1001": {
+      "account_id": "ACC-1001",
+      "member_id": "M-1001",
+      "display_name": "虚拟会员甲",
+      "roles": ["member"]
+    },
+    "tok-staff-2001": {
+      "account_id": "ACC-2001",
+      "member_id": null,
+      "display_name": "虚拟员工甲",
+      "roles": ["staff"]
+    },
+    "tok-sales-3001": {
+      "account_id": "ACC-3001",
+      "member_id": null,
+      "display_name": "虚拟招商乙",
+      "roles": ["sales"]
+    },
+    "tok-admin-9001": {
+      "account_id": "ACC-9001",
+      "member_id": null,
+      "display_name": "虚拟管理员",
+      "roles": ["admin"]
+    }
+  }
+}
