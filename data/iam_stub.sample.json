@@ -6,6 +6,12 @@
       "display_name": "虚拟会员甲",
       "roles": ["member"]
     },
+    "tok-member-1002": {
+      "account_id": "ACC-1002",
+      "member_id": "M-1002",
+      "display_name": "虚拟会员乙",
+      "roles": ["member"]
+    },
     "tok-staff-2001": {
       "account_id": "ACC-2001",
       "member_id": null,
@@ -17,6 +23,12 @@
       "member_id": null,
       "display_name": "虚拟招商乙",
       "roles": ["sales"]
+    },
+    "tok-account-4001": {
+      "account_id": "ACC-4001",
+      "member_id": null,
+      "display_name": "未认证账号",
+      "roles": ["member"]
     },
     "tok-admin-9001": {
       "account_id": "ACC-9001",
